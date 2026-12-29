@@ -33,6 +33,7 @@ input[type=text],input[type=email],input[type=tel]{width:100%;font:inherit;color
 .note{font:800 clamp(56px,14vw,96px)/1 var(--h);color:var(--or);margin:0}
 .pil{display:grid;grid-template-columns:130px 1fr 110px;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--ln)}
 .pil .t{height:6px;background:var(--ln);border-radius:3px}.pil .t i{display:block;height:100%;border-radius:3px;background:var(--cy)}
+button:disabled{opacity:.6;cursor:wait}
 .err{color:var(--ma);font-size:15px;min-height:22px;margin:0 0 8px}
 @media(max-width:520px){.pil{grid-template-columns:100px 1fr 84px}}
 </style>
@@ -73,6 +74,7 @@ const LV=[
 const RX={
 audit:"Première étape : savoir où vous en êtes. L’AI Supervision Audit cartographie vos outils, vos usages et vos risques, et débouche sur un plan d’action priorisé.",
 fw:"L’AI Supervision Framework donne à vos équipes une charte, des règles de supervision, une validation humaine, un contrôle qualité et des indicateurs.",
+agx:"Vous ne savez pas si des agents agissent seuls : c’est le premier point à éclaircir. L’AI Supervision Audit cartographie vos outils, vos usages et vos risques.",
 fw2:"L’AI Supervision Framework comble vos piliers les plus faibles.",
 ag:"Vous utilisez des agents : l’AI Agent Supervision contrôle leurs actions et leurs résultats.",
 ss:"L’AI Supervisor as a Service assure une supervision périodique, un contrôle des agents et un reporting mensuel."};
@@ -82,7 +84,7 @@ const m=document.getElementById("m"),st={i:0,a:[]};
 const lvl=s=>s<=2?"fragile":s<=5?"à structurer":s<=7?"maîtrisé":"solide";
 const level=n=>LV.find(x=>n<=x[0]);
 function calc(){const sc=[0,0,0,0,0];for(let i=0;i<15;i++)sc[Math.floor(i/3)]+=st.a[i+2];const tot=sc.reduce((a,b)=>a+b,0);return{sc,tot,note:Math.round(tot*100/45)}}
-function reco(note,ag){if(ag===2||note<30)return"audit";if(note<55)return"fw";if(note<80)return ag===0?"ag":"fw2";return"ss"}
+function reco(note,ag){if(note<30)return"audit";if(ag===2)return note<55?"audit":"agx";if(note<55)return"fw";if(note<80)return ag===0?"ag":"fw2";return"ss"}
 
 function home(){
 m.innerHTML=`<h1>Vous utilisez déjà l’IA. Mais qui la supervise ?</h1>
@@ -105,39 +107,48 @@ window.scrollTo(0,0)}
 
 function capture(){
 m.innerHTML=`<div class="bar"><i style="width:100%"></i></div><h2>Votre note est prête.</h2>
-<p class="lead">Indiquez où l’envoyer. Vous recevez votre note, votre niveau par pilier et vos priorités.</p>
+<p class="lead">Dernière étape. Votre note, votre niveau par pilier et vos priorités s’affichent juste après.</p>
 <form id="f" novalidate>
 <label>Prénom<input type="text" id="pn" autocomplete="given-name"></label>
 <label>E-mail<input type="email" id="em" autocomplete="email"></label>
-<label>Téléphone<input type="tel" id="tl" autocomplete="tel"></label>
-<div class="chk"><input type="checkbox" id="cs"><label for="cs">J’accepte que mes données soient utilisées pour recevoir mon résultat et être recontacté au sujet de mon diagnostic.</label></div>
-<p class="small">Vos données ne servent qu’à cela. Vous pouvez demander leur suppression à tout moment : ${CFG.CONTACT_EMAIL||"[adresse e-mail de contact à compléter]"}. ${CFG.PRIVACY_URL?`<a href="${CFG.PRIVACY_URL}" style="color:var(--cy)">Politique de confidentialité</a>`:"[lien vers la politique de confidentialité à compléter]"}</p>
-<p class="err" id="er" role="alert"></p><button class="cta" type="submit">Voir ma note</button></form>`;
+<label>Entreprise<input type="text" id="en" autocomplete="organization"></label>
+<label>Fonction (facultatif)<input type="text" id="fo" autocomplete="organization-title"></label>
+<label>Téléphone${CFG.REQUIRE_PHONE?"":" (facultatif)"}<input type="tel" id="tl" autocomplete="tel"></label>
+<div class="chk"><input type="checkbox" id="cs"><label for="cs">J’accepte que mes données soient utilisées pour établir mon résultat et être recontacté au sujet de mon diagnostic.</label></div>
+<p class="small">Vos données ne servent qu’à cela. Vous pouvez demander leur suppression à tout moment : ${CFG.CONTACT_EMAIL||"[adresse e-mail de contact à compléter]"}. ${CFG.PRIVACY_URL?`<a href="${CFG.PRIVACY_URL}" style="color:var(--cy)">Politique de confidentialité</a>`:""}</p>
+<p class="err" id="er" role="alert"></p><button class="cta" type="submit" id="sb">Voir ma note</button>
+<button class="back" type="button" id="sk" hidden>Voir ma note sans enregistrer mes coordonnées</button></form>`;
+// Même identifiant à chaque essai : un nouvel envoi ne crée pas de doublon
+const id=crypto.randomUUID();let busy=false;
 document.getElementById("f").onsubmit=async e=>{
-e.preventDefault();
-const pn=document.getElementById("pn").value.trim(),em=document.getElementById("em").value.trim(),tl=document.getElementById("tl").value.trim(),er=document.getElementById("er");
+e.preventDefault();if(busy)return;
+const pn=document.getElementById("pn").value.trim(),em=document.getElementById("em").value.trim(),tl=document.getElementById("tl").value.trim(),en=document.getElementById("en").value.trim(),fo=document.getElementById("fo").value.trim(),sb=document.getElementById("sb"),sk=document.getElementById("sk"),er=document.getElementById("er");
 if(!pn)return er.textContent="Indiquez votre prénom.";
 if(!/^\S+@\S+\.\S+$/.test(em))return er.textContent="Indiquez une adresse e-mail valide.";
+if(!en)return er.textContent="Indiquez votre entreprise.";
 if(CFG.REQUIRE_PHONE&&!tl)return er.textContent="Indiquez votre téléphone.";
 if(!document.getElementById("cs").checked)return er.textContent="Cochez la case de consentement pour voir votre note.";
 const r=calc();
-await save({prenom:pn,email:em,telephone:tl||null,taille:STEPS[0].o[st.a[0]],agents:STEPS[1].o[st.a[1]],reponses:st.a.slice(2),scores:r.sc,note:r.note,niveau:level(r.note)[1],consentement:true});
-result(pn,em,r)};
+busy=true;sb.disabled=true;sb.textContent="Un instant…";er.textContent="";sk.hidden=true;
+const ok=await save({id,prenom:pn,email:em,telephone:tl||null,entreprise:en,fonction:fo||null,taille:STEPS[0].o[st.a[0]],agents:STEPS[1].o[st.a[1]],reponses:st.a.slice(2),scores:r.sc,note:r.note,niveau:level(r.note)[1],consentement:true});
+if(ok)return result(pn,em,r);
+busy=false;sb.disabled=false;sb.textContent="Réessayer";sk.hidden=false;sk.onclick=()=>result(pn,em,r);
+er.textContent="L’enregistrement a échoué. Réessayez, ou affichez votre note sans enregistrer vos coordonnées."};
 window.scrollTo(0,0)}
 
 async function save(d){
-if(!CFG.SUPABASE_URL||!CFG.SUPABASE_ANON_KEY){console.warn("Supabase non configuré : réponse non enregistrée");return}
-try{const x=await fetch(CFG.SUPABASE_URL+"/rest/v1/diagnostics",{method:"POST",headers:{apikey:CFG.SUPABASE_ANON_KEY,Authorization:"Bearer "+CFG.SUPABASE_ANON_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(d)});if(!x.ok)console.warn("Enregistrement refusé",x.status)}catch(e){console.warn(e)}}
+if(!CFG.SUPABASE_URL||!CFG.SUPABASE_ANON_KEY){console.warn("Supabase non configuré : réponse non enregistrée");return false}
+try{const x=await fetch(CFG.SUPABASE_URL+"/rest/v1/diagnostics",{method:"POST",signal:AbortSignal.timeout(10000),headers:{apikey:CFG.SUPABASE_ANON_KEY,Authorization:"Bearer "+CFG.SUPABASE_ANON_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(d)});if(x.ok||x.status===409)return true;console.warn("Enregistrement refusé",x.status)}catch(e){console.warn(e)}return false}
 
 function result(pn,em,r){
-const L=level(r.note),pr=[0,1,2,3,4].sort((a,b)=>r.sc[a]-r.sc[b]).slice(0,2);
+const L=level(r.note),pr=[0,1,2,3,4].filter(i=>r.sc[i]<8).sort((a,b)=>r.sc[a]-r.sc[b]).slice(0,2);
 const href=CFG.CALENDLY+"?name="+encodeURIComponent(pn)+"&email="+encodeURIComponent(em);
 m.innerHTML=`<p class="meta">Votre note</p><p class="note">${r.note}<span style="font-size:.4em">/100</span></p>
 <h2>Niveau : ${L[1]}</h2><p>${L[2]} ${RX[reco(r.note,st.a[1])]}</p>
 <h3 style="margin-top:32px">Vos 5 piliers</h3>
 ${PIL.map((n,i)=>`<div class="pil"><span>${n}</span><span class="t"><i style="width:${r.sc[i]/9*100}%"></i></span><span class="small">${lvl(r.sc[i])}</span></div>`).join("")}
 <h3 style="margin-top:32px">Vos priorités</h3>
-<ul class="p">${pr.map(i=>`<li><b>${PIL[i]}</b> : ${r.sc[i]<=2?PM[i]:"pilier à renforcer en priorité."}</li>`).join("")}</ul>
+<ul class="p">${pr.length?pr.map(i=>`<li><b>${PIL[i]}</b> : ${r.sc[i]<=2?PM[i]:"pilier à renforcer en priorité."}</li>`).join(""):"<li>Vos 5 piliers sont solides. La priorité est de maintenir ce niveau par une revue régulière.</li>"}</ul>
 <h3>Débriefez votre résultat</h3><p>Réservez un appel de 20 minutes pour débriefer votre résultat.</p>
 <a class="cta" target="_blank" rel="noopener" href="${href}">Réserver mon appel de débrief</a>
 <p class="small" style="margin-top:16px">Cette note est un score d’autoévaluation fondé sur vos réponses. Ce n’est pas un audit.</p>`;
