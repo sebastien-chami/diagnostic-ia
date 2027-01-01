@@ -34,14 +34,15 @@ input[type=text],input[type=email],input[type=tel]{width:100%;font:inherit;color
 .chk{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px}.chk label{display:inline}.chk input{margin-top:7px}
 .small{font-size:14px;color:rgba(243,245,248,.72)}
 .note{font:800 clamp(56px,14vw,96px)/1 var(--h);color:var(--or);margin:0}
-.pil{display:grid;grid-template-columns:130px 1fr 110px;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--ln)}
-.pil .t{height:6px;background:var(--ln);border-radius:3px}.pil .t i{display:block;height:100%;border-radius:3px;background:var(--cy)}
+.pil{display:grid;grid-template-columns:20px 1fr auto 36px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--ln)}.pil b{text-align:right}
+.ico{fill:none;stroke:var(--cy);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.toile{display:block;width:100%;max-width:460px;margin:0 auto 20px}.toile text{fill:var(--tx);font:600 14px Inter,system-ui,sans-serif}
+.toile .gr{fill:none;stroke:var(--tx);stroke-opacity:.3}.toile .val{fill:var(--cy);fill-opacity:.22;stroke:var(--cy);stroke-width:2;stroke-linejoin:round}.toile .dot{fill:var(--cy);stroke:var(--bg);stroke-width:2}
 footer{max-width:720px;margin:0 auto;padding:16px clamp(20px,5vw,32px) 32px;font-size:14px}footer a{color:rgba(243,245,248,.72)}
 button:disabled{opacity:.6;cursor:wait}
 .err{color:var(--ma);font-size:15px;min-height:22px;margin:0 0 8px}
-@media(max-width:520px){.pil{grid-template-columns:100px 1fr 84px}}
 .act{padding-left:22px;margin:0 0 28px}.act li{padding:10px 0;border-top:1px solid var(--ln)}.act li::marker{color:var(--or);font-weight:800}.act p{margin:0 0 6px}
-@media print{:root{--bg:#fff;--tx:#111;--cy:#00697a;--or:#b34700;--ln:#ccc}body{font-size:12pt}header,footer,.np,.cta{display:none}.small,.meta{color:#444}.act li,.pil{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+@media print{:root{--bg:#fff;--tx:#111;--cy:#00697a;--or:#b34700;--ln:#ccc}body{font-size:12pt}header,footer,.np,.cta{display:none}.small,.meta{color:#444}.act li,.pil,.toile{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -53,6 +54,27 @@ button:disabled{opacity:.6;cursor:wait}
 const CFG={SUPABASE_URL:"https://qqksunfomlyswfdkzdbm.supabase.co",SUPABASE_ANON_KEY:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFxa3N1bmZvbWx5c3dmZGt6ZGJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MTE2NTMsImV4cCI6MjExMjI4NzY1M30.nEjZh-G20QiKHsadEwA1ZlRr3LLADErbVDT7Ygcx094",CONTACT_EMAIL:"sebastien.chami@blackbygreen.fr",PRIVACY_URL:"confidentialite.html",CALENDLY:"https://calendly.com/sebastien-chami/rdv",REQUIRE_PHONE:false};
 
 const PIL=["Supervision","Contrôle","Organisation","Performance","Évolution"];
+// Icônes des piliers, grille de 24
+const ICO=[
+'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6"/><path d="M18 14.5c2.2.8 3.5 2.6 3.5 5.5"/>',
+'<path d="M3 20h18"/><path d="M6 20v-7"/><path d="M12 20V5"/><path d="M18 20v-10"/>',
+'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'];
+const ico=(i,a="")=>`<svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ${a}>${ICO[i]}</svg>`;
+// Toile d’araignée : 5 axes notés sur 6
+function toile(sc){
+const X=180,Y=150,R=96,pt=(i,v)=>{const a=(i*72-90)*Math.PI/180;return[X+R*v/6*Math.cos(a),Y+R*v/6*Math.sin(a)].map(n=>+n.toFixed(1))};
+const poly=f=>PIL.map((_,i)=>pt(i,f(i)).join()).join(" ");
+// Position de chaque étiquette : icône, puis nom
+const E=[[122,22],[278,104],[213,252],[46,252],[-10,104]];
+return`<svg class="toile" viewBox="-12 0 388 275" role="img" aria-label="${PIL.map((n,i)=>`${n} : ${sc[i]} sur 6`).join(", ")}">
+${[2,4,6].map(v=>`<polygon class="gr" points="${poly(()=>v)}"/>`).join("")}
+${PIL.map((_,i)=>{const[x,y]=pt(i,6);return`<line class="gr" x1="${X}" y1="${Y}" x2="${x}" y2="${y}"/>`}).join("")}
+<polygon class="val" points="${poly(i=>sc[i])}"/>
+${PIL.map((n,i)=>{const[x,y]=pt(i,sc[i]);return`<g><title>${n} : ${sc[i]} sur 6, ${lvl(sc[i])}</title><circle cx="${x}" cy="${y}" r="14" fill="transparent"/><circle class="dot" cx="${x}" cy="${y}" r="5"/></g>`}).join("")}
+${PIL.map((n,i)=>ico(i,`x="${E[i][0]}" y="${E[i][1]-15}"`)+`<text x="${E[i][0]+25}" y="${E[i][1]}">${n}</text>`).join("")}
+</svg>`}
 // Images décoratives, dossier images/
 const IMG=["supervision","controle","organisation","performance","evolution"];
 const vis=(n,h=656)=>`<img class="vis" src="images/${n}.webp" alt="" width="1312" height="${h}">`;
@@ -200,7 +222,8 @@ const href=CFG.CALENDLY+"?name="+encodeURIComponent(pn)+"&email="+encodeURICompo
 m.innerHTML=`<p class="meta">Votre note</p><p class="note">${r.note}<span style="font-size:.4em">/100</span></p>
 <h2>Niveau : ${L[1]}</h2><p>${L[2]}</p>
 <h3 style="margin-top:32px">Vos 5 piliers</h3>
-${PIL.map((n,i)=>`<div class="pil"><span>${n}</span><span class="t"><i style="width:${r.sc[i]/6*100}%"></i></span><span class="small">${lvl(r.sc[i])}</span></div>`).join("")}
+${toile(r.sc)}
+${PIL.map((n,i)=>`<div class="pil">${ico(i)}<span>${n}</span><span class="small">${lvl(r.sc[i])}</span><b>${r.sc[i]}/6</b></div>`).join("")}
 <h3 style="margin-top:32px">${ac.length>1?`Vos ${ac.length} premières actions`:ac.length?"Votre première action":"Vos prochaines actions"}</h3>
 ${ac.length?`<ol class="act">${ac.map(i=>`<li><p class="small">${PIL[Math.floor(i/2)]}${i===l?" · liée à votre préoccupation : "+SO[st.a[SOUCI]][0].replace(/^./,c=>c.toLowerCase()):""}<br>${Q[i][0]}<br>Votre réponse : ${Q[i][1][st.a[D+i]]}</p><p>${ACT[i]}</p></li>`).join("")}</ol>`:"<p>Vos 10 réponses notées sont au niveau le plus élevé. Faites vérifier ces réponses par vos équipes : un dirigeant voit rarement tous les usages.</p>"}
 ${us.length?`<h3>Points de vigilance sur vos usages</h3><ul class="p">${us.map(u=>`<li>${u}</li>`).join("")}</ul>`:""}
