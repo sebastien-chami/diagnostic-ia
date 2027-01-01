@@ -37,6 +37,8 @@ footer{max-width:720px;margin:0 auto;padding:16px clamp(20px,5vw,32px) 32px;font
 button:disabled{opacity:.6;cursor:wait}
 .err{color:var(--ma);font-size:15px;min-height:22px;margin:0 0 8px}
 @media(max-width:520px){.pil{grid-template-columns:100px 1fr 84px}}
+.act{padding-left:22px;margin:0 0 28px}.act li{padding:10px 0;border-top:1px solid var(--ln)}.act li::marker{color:var(--or);font-weight:800}.act p{margin:0 0 6px}
+@media print{:root{--bg:#fff;--tx:#111;--cy:#00697a;--or:#b34700;--ln:#ccc}body{font-size:12pt}header,footer,.np,.cta{display:none}.small,.meta{color:#444}.act li,.pil{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -73,25 +75,45 @@ const LV=[
 [54,"structuration partielle","Vous avez posé des bases, mais elles ne tiennent pas encore. Quelques règles existent, appliquées de façon inégale."],
 [79,"environnement maîtrisé","Votre environnement IA est cadré. Il reste des zones à renforcer pour qu’il tienne dans la durée."],
 [100,"environnement piloté","Votre environnement IA est piloté. Le défi est de le garder à ce niveau quand les usages et les outils évoluent."]];
+const OFFRE_URL="https://blackbygreen.fr/services/";
+// Formules affichées sur la page Offre du site : garder les mêmes noms
 const RX={
-audit:"Première étape : savoir où vous en êtes. L’AI Supervision Audit cartographie vos outils, vos usages et vos risques, et débouche sur un plan d’action priorisé.",
-fw:"L’AI Supervision Framework donne à vos équipes une charte, des règles de supervision, une validation humaine, un contrôle qualité et des indicateurs.",
-agx:"Vous ne savez pas si des agents agissent seuls : c’est le premier point à éclaircir. L’AI Supervision Audit cartographie vos outils, vos usages et vos risques.",
-fw2:"L’AI Supervision Framework comble vos piliers les plus faibles.",
-ag:"Vous utilisez des agents : l’AI Agent Supervision contrôle leurs actions et leurs résultats.",
-ss:"L’AI Supervisor as a Service assure une supervision périodique, un contrôle des agents et un reporting mensuel."};
-const PM=["Personne ne sait précisément quels outils sont utilisés, ni qui en répond.","Les résultats et les données ne sont pas assez contrôlés.","Les règles, le partage et la formation manquent de structure.","Vous ne mesurez ni ce que l’IA coûte, ni ce qu’elle rapporte.","Votre approche ne se revoit pas, elle vieillira vite."];
+petit:["","Mes formules sont conçues pour les PME de 20 à 250 salariés. À votre taille, commencez par les actions ci-dessus : vous pouvez les mener vous-même."],
+cadre:["Diagnostic & Cadre","Il faut d’abord savoir ce qui est utilisé, puis poser les règles. Cette formule comprend l’audit de vos usages, outils, agents et automatisations, une charte IA avec des règles de traitement des données, et un plan d’action priorisé."],
+sprint:["Sprint Gouvernance IA","Vous avez des bases, il reste à les rendre systématiques. En 90 jours, cette formule ajoute au Diagnostic & Cadre le contrôle qualité, les indicateurs, des responsabilités attribuées et un premier comité IA."],
+suivi:["","Votre cadre est en place. Vous n’avez sans doute pas besoin d’un nouveau chantier, mais d’un regard extérieur régulier sur vos usages, vos agents et vos indicateurs. L’appel sert à vérifier si c’est utile."]};
+const AG=["Vous utilisez des agents ou des automatisations qui agissent seuls. Pour chacun, notez ce qu’il a le droit de faire, qui vérifie ses actions et comment l’arrêter.","","Vous ne savez pas si des agents agissent seuls dans votre entreprise. Posez la question à chaque équipe avant toute autre action."];
+// Une action par question, dans l’ordre de Q
+const ACT=[
+"Faites la liste des outils IA utilisés, équipe par équipe, y compris les comptes personnels. Notez pour chacun l’usage et le type de données.",
+"Nommez un responsable de l’IA. Écrivez en une page ce qu’il décide, ce qu’il contrôle et à qui il rend compte.",
+"Fixez une règle unique pour tout nouvel outil : qui demande, qui valide, sur quels critères.",
+"Listez les contenus qui ne sortent jamais sans relecture humaine : devis, contrats, réponses aux clients, chiffres. Désignez qui relit.",
+"Écrivez une règle courte sur les données interdites dans l’IA : données personnelles, contrats, informations des clients. Diffusez-la à toute l’équipe.",
+"Créez un point unique pour signaler une erreur de l’IA, avec une personne chargée de corriger et de prévenir le client.",
+"Rédigez une charte d’usage de deux pages maximum, présentez-la en réunion et faites-la valider par chaque équipe.",
+"Ouvrez un espace commun où chaque équipe dépose ses usages qui marchent, avec un exemple réutilisable.",
+"Formez d’abord les équipes qui utilisent déjà l’IA, sur leurs propres tâches. Prévoyez une mise à jour régulière.",
+"Choisissez deux tâches, mesurez le temps passé avec et sans IA, puis suivez ces deux chiffres chaque mois.",
+"Regroupez tous les abonnements IA dans un seul tableau, avec le coût mensuel, l’équipe et le nombre d’utilisateurs réels.",
+"Prenez votre usage IA le plus important et chiffrez-le : coût complet d’un côté, temps ou argent gagné de l’autre.",
+"Planifiez une revue trimestrielle d’une heure : outils, incidents, règles à modifier, usages à arrêter.",
+"Choisissez trois priorités IA pour les 12 prochains mois, avec un responsable, un budget et une date pour chacune.",
+"Demandez à chaque équipe ce qui la freine et ce qui lui fait gagner du temps. Traitez un frein concret avant d’ajouter un outil."];
+// À réponse égale, ordre de traitement : données, inventaire, responsable, relecture, erreurs, puis le reste
+const ORD=[4,0,1,3,5,2,6,8,14,7,9,10,11,12,13];
 
 const m=document.getElementById("m"),st={i:0,a:[]};
 const lvl=s=>s<=2?"fragile":s<=5?"à structurer":s<=7?"maîtrisé":"solide";
 const level=n=>LV.find(x=>n<=x[0]);
 function calc(){const sc=[0,0,0,0,0];for(let i=0;i<15;i++)sc[Math.floor(i/3)]+=st.a[i+2];const tot=sc.reduce((a,b)=>a+b,0);return{sc,tot,note:Math.round(tot*100/45)}}
-function reco(note,ag){if(note<30)return"audit";if(ag===2)return note<55?"audit":"agx";if(note<55)return"fw";if(note<80)return ag===0?"ag":"fw2";return"ss"}
+function reco(note,taille,ag){if(taille===0)return"petit";if(note>=80)return"suivi";return note<30||ag===2?"cadre":"sprint"}
+function actions(){return ORD.filter(i=>st.a[i+2]<3).sort((x,y)=>st.a[x+2]-st.a[y+2]).slice(0,3)}
 
 function home(){
 m.innerHTML=`<h1>Vous utilisez déjà l’IA. Mais qui la supervise ?</h1>
-<p class="lead">Faites le diagnostic gratuit de votre environnement IA. Obtenez une note sur 100 et vos priorités, selon la méthode SCOPE.</p>
-<ul class="p"><li>15 questions sur 5 piliers : Supervision, Contrôle, Organisation, Performance, Évolution.</li><li>Une note globale et un niveau par pilier.</li><li>Un appel de 20 minutes pour en parler, si vous le souhaitez.</li></ul>
+<p class="lead">Faites le diagnostic gratuit de votre environnement IA. Obtenez une note sur 100 et vos 3 premières actions, selon la méthode SCOPE.</p>
+<ul class="p"><li>17 questions à choix : 2 sur votre entreprise, 15 sur 5 piliers : Supervision, Contrôle, Organisation, Performance, Évolution.</li><li>Une note globale, un niveau par pilier et 3 actions tirées de vos réponses.</li><li>Un appel de 20 minutes pour en parler, si vous le souhaitez.</li></ul>
 <button class="cta" id="go">Lancez votre diagnostic gratuit</button>
 <p class="small" style="margin-top:24px">Sébastien CHAMI, consultant et formateur en transition digitale depuis 2011. Plus de 20 missions IA, 100 formations animées, 500 personnes accompagnées.</p>`;
 document.getElementById("go").onclick=()=>{st.i=0;ask()};window.scrollTo(0,0)}
@@ -109,7 +131,7 @@ window.scrollTo(0,0)}
 
 function capture(){
 m.innerHTML=`<div class="bar"><i style="width:100%"></i></div><h2>Votre note est prête.</h2>
-<p class="lead">Dernière étape. Votre note, votre niveau par pilier et vos priorités s’affichent juste après.</p>
+<p class="lead">Dernière étape. Votre note, votre niveau par pilier et vos 3 premières actions s’affichent juste après.</p>
 <form id="f" novalidate>
 <label>Prénom<input type="text" id="pn" autocomplete="given-name"></label>
 <label>E-mail<input type="email" id="em" autocomplete="email"></label>
@@ -143,17 +165,22 @@ if(!CFG.SUPABASE_URL||!CFG.SUPABASE_ANON_KEY){console.warn("Supabase non configu
 try{const x=await fetch(CFG.SUPABASE_URL+"/rest/v1/diagnostics",{method:"POST",signal:AbortSignal.timeout(10000),headers:{apikey:CFG.SUPABASE_ANON_KEY,Authorization:"Bearer "+CFG.SUPABASE_ANON_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(d)});if(x.ok||x.status===409)return true;console.warn("Enregistrement refusé",x.status)}catch(e){console.warn(e)}return false}
 
 function result(pn,em,r){
-const L=level(r.note),pr=[0,1,2,3,4].filter(i=>r.sc[i]<8).sort((a,b)=>r.sc[a]-r.sc[b]).slice(0,2);
+const L=level(r.note),ac=actions(),ag=AG[st.a[1]],[fo,tx]=RX[reco(r.note,st.a[0],st.a[1])];
 const href=CFG.CALENDLY+"?name="+encodeURIComponent(pn)+"&email="+encodeURIComponent(em);
 m.innerHTML=`<p class="meta">Votre note</p><p class="note">${r.note}<span style="font-size:.4em">/100</span></p>
-<h2>Niveau : ${L[1]}</h2><p>${L[2]} ${RX[reco(r.note,st.a[1])]}</p>
+<h2>Niveau : ${L[1]}</h2><p>${L[2]}</p>
 <h3 style="margin-top:32px">Vos 5 piliers</h3>
 ${PIL.map((n,i)=>`<div class="pil"><span>${n}</span><span class="t"><i style="width:${r.sc[i]/9*100}%"></i></span><span class="small">${lvl(r.sc[i])}</span></div>`).join("")}
-<h3 style="margin-top:32px">Vos priorités</h3>
-<ul class="p">${pr.length?pr.map(i=>`<li><b>${PIL[i]}</b> : ${r.sc[i]<=2?PM[i]:"pilier à renforcer en priorité."}</li>`).join(""):"<li>Vos 5 piliers sont solides. La priorité est de maintenir ce niveau par une revue régulière.</li>"}</ul>
+<h3 style="margin-top:32px">${ac.length>1?`Vos ${ac.length} premières actions`:ac.length?"Votre première action":"Vos prochaines actions"}</h3>
+${ac.length?`<ol class="act">${ac.map(i=>`<li><p class="small">${PIL[Math.floor(i/3)]} · ${Q[i][0]}<br>Votre réponse : ${Q[i][1][st.a[i+2]]}</p><p>${ACT[i]}</p></li>`).join("")}</ol>`:"<p>Vos 15 réponses sont au niveau le plus élevé. Faites vérifier ces réponses par vos équipes : un dirigeant voit rarement tous les usages.</p>"}
+${ag?`<h3>Vos agents IA</h3><p>${ag}</p>`:""}
+<h3 style="margin-top:32px">${fo?"La formule adaptée à votre résultat":"Et ensuite"}</h3>
+<p>${fo?`<b>${fo}.</b> `:""}${tx}${fo?` <a href="${OFFRE_URL}" target="_blank" rel="noopener" style="color:var(--cy)">Voir le détail et les prix</a>`:""}</p>
 <h3>Débriefez votre résultat</h3><p>Réservez un appel de 20 minutes pour débriefer votre résultat.</p>
 <a class="cta" target="_blank" rel="noopener" href="${href}">Réserver mon appel de débrief</a>
+<p class="np"><button class="back" type="button" id="pr">Imprimer ou enregistrer mon résultat en PDF</button></p>
 <p class="small" style="margin-top:16px">Cette note est un score d’autoévaluation fondé sur vos réponses. Ce n’est pas un audit.</p>`;
+document.getElementById("pr").onclick=()=>window.print();
 window.scrollTo(0,0)}
 
 home();
