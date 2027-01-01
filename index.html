@@ -21,6 +21,8 @@ button{font:inherit;cursor:pointer}
 .cta{display:inline-block;background:var(--or);color:#080B12;border:0;border-radius:8px;padding:14px 22px;font:800 18px var(--h);text-decoration:none}
 .cta:hover{filter:brightness(1.08)}
 .opt{display:block;width:100%;text-align:left;background:none;color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:14px 16px;margin:0 0 10px}
+.vis{display:block;width:100%;height:auto;margin:0 0 20px;-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}
+@media(min-width:700px){.meta~.vis{width:400px;margin:0 auto 16px}}
 .opt:hover{border-color:var(--cy)}.opt[aria-pressed=true]{border-color:var(--cy);background:rgba(0,199,232,.14)}.opt[aria-pressed=true]::before{content:"✓ ";color:var(--cy)}
 textarea{width:100%;font:inherit;color:var(--tx);background:transparent;border:1px solid var(--ln);border-radius:8px;padding:12px;margin:12px 0 0;resize:vertical}
 :focus-visible{outline:2px solid var(--cy);outline-offset:2px}
@@ -51,6 +53,9 @@ button:disabled{opacity:.6;cursor:wait}
 const CFG={SUPABASE_URL:"https://qqksunfomlyswfdkzdbm.supabase.co",SUPABASE_ANON_KEY:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFxa3N1bmZvbWx5c3dmZGt6ZGJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MTE2NTMsImV4cCI6MjExMjI4NzY1M30.nEjZh-G20QiKHsadEwA1ZlRr3LLADErbVDT7Ygcx094",CONTACT_EMAIL:"sebastien.chami@blackbygreen.fr",PRIVACY_URL:"confidentialite.html",CALENDLY:"https://calendly.com/sebastien-chami/rdv",REQUIRE_PHONE:false};
 
 const PIL=["Supervision","Contrôle","Organisation","Performance","Évolution"];
+// Images décoratives, dossier images/
+const IMG=["supervision","controle","organisation","performance","evolution"];
+const vis=(n,h=656)=>`<img class="vis" src="images/${n}.webp" alt="" width="1312" height="${h}">`;
 const Q=[
 ["Savez-vous quels outils d’IA vos équipes utilisent réellement ?",["Aucune idée","Quelques outils connus","Une liste partielle","Un inventaire à jour"]],
 ["Qui est responsable de l’IA dans l’entreprise ?",["Personne","Chacun pour soi","Une personne, sans rôle défini","Un responsable désigné"]],
@@ -128,15 +133,17 @@ function actions(){const v=i=>st.a[D+i],l=SO[st.a[SOUCI]][1].find(i=>v(i)<3),x=O
 function home(){
 m.innerHTML=`<h1>Vous utilisez déjà l’IA. Mais qui la supervise ?</h1>
 <p class="lead">Faites le diagnostic gratuit de votre environnement IA. Obtenez une note sur 100 et vos 3 premières actions, selon la méthode SCOPE.</p>
-<ul class="p"><li>15 questions : vos usages, vos préoccupations et 5 piliers, Supervision, Contrôle, Organisation, Performance, Évolution.</li><li>Une note globale, un niveau par pilier et 3 actions tirées de vos réponses.</li><li>Un appel de 20 minutes pour en parler, si vous le souhaitez.</li></ul>
 <button class="cta" id="go">Lancez votre diagnostic gratuit</button>
+${vis("accueil",738)}
+<ul class="p"><li>15 questions : vos usages, vos préoccupations et 5 piliers, Supervision, Contrôle, Organisation, Performance, Évolution.</li><li>Une note globale, un niveau par pilier et 3 actions tirées de vos réponses.</li><li>Un appel de 20 minutes pour en parler, si vous le souhaitez.</li></ul>
 <p class="small" style="margin-top:24px">Sébastien CHAMI, consultant et formateur en transition digitale depuis 2011. Plus de 20 missions IA, 100 formations animées, 500 personnes accompagnées.</p>`;
-document.getElementById("go").onclick=()=>{st.i=0;ask()};window.scrollTo(0,0)}
+document.getElementById("go").onclick=()=>{["contexte",...IMG].forEach(n=>{new Image().src=`images/${n}.webp`});st.i=0;ask()};window.scrollTo(0,0)}
 
 function ask(){
 const s=STEPS[st.i],n=STEPS.length,v=st.a[st.i];
 m.innerHTML=`<div class="bar"><i style="width:${st.i/n*100}%"></i></div>
 <p class="meta">${s.p===undefined?(st.i<D?"Votre contexte":"Votre point de vue"):PIL[s.p]} · Question ${st.i+1} sur ${n}</p>
+${s.p!==undefined?vis(IMG[s.p]):st.i<2?vis("contexte"):""}
 ${st.i===0?'<p class="small">Répondez selon la réalité d’aujourd’hui, pas selon vos intentions. Il n’y a pas de mauvaise réponse.</p>':""}
 <h2 id="qt">${s.q}</h2>${s.multi?'<p class="small">Plusieurs réponses possibles.</p>':""}
 ${s.libre?`<p class="small">Facultatif. Deux ou trois phrases suffisent. Ne citez ni nom, ni information confidentielle. Seul Sébastien CHAMI lira ce texte, pour préparer votre échange.</p><textarea id="tx" rows="5" maxlength="800" aria-labelledby="qt"></textarea>`:s.o.map((t,j)=>`<button class="opt" data-j="${j}"${s.multi?` aria-pressed="${!!v&&v.includes(j)}"`:""}>${t}</button>`).join("")}
