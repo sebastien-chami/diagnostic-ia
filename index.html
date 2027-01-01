@@ -21,7 +21,8 @@ button{font:inherit;cursor:pointer}
 .cta{display:inline-block;background:var(--or);color:#080B12;border:0;border-radius:8px;padding:14px 22px;font:800 18px var(--h);text-decoration:none}
 .cta:hover{filter:brightness(1.08)}
 .opt{display:block;width:100%;text-align:left;background:none;color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:14px 16px;margin:0 0 10px}
-.opt:hover{border-color:var(--cy)}
+.opt:hover{border-color:var(--cy)}.opt[aria-pressed=true]{border-color:var(--cy);background:rgba(0,199,232,.14)}.opt[aria-pressed=true]::before{content:"✓ ";color:var(--cy)}
+textarea{width:100%;font:inherit;color:var(--tx);background:transparent;border:1px solid var(--ln);border-radius:8px;padding:12px;margin:12px 0 0;resize:vertical}
 :focus-visible{outline:2px solid var(--cy);outline-offset:2px}
 .bar{height:4px;background:var(--ln);border-radius:2px;margin:0 0 24px}.bar i{display:block;height:100%;background:var(--g);border-radius:2px}
 .meta{color:rgba(243,245,248,.7);font-size:15px;margin:0 0 8px}
@@ -53,23 +54,40 @@ const PIL=["Supervision","Contrôle","Organisation","Performance","Évolution"];
 const Q=[
 ["Savez-vous quels outils d’IA vos équipes utilisent réellement ?",["Aucune idée","Quelques outils connus","Une liste partielle","Un inventaire à jour"]],
 ["Qui est responsable de l’IA dans l’entreprise ?",["Personne","Chacun pour soi","Une personne, sans rôle défini","Un responsable désigné"]],
-["Quand un nouvel outil IA arrive, qui le valide ?",["N’importe qui","Le dirigeant, au cas par cas","Une règle orale","Une procédure de validation"]],
 ["Les résultats de l’IA sont-ils relus avant d’être utilisés ?",["Jamais","Parfois, selon la personne","Souvent, sans règle","Toujours, avec une règle"]],
 ["Savez-vous quelles données vos équipes saisissent dans l’IA ?",["Aucune idée","On leur dit de faire attention","Des règles orales","Des règles écrites et appliquées"]],
-["Si l’IA commet une erreur qui touche un client, la détectez-vous ?",["Non","Par hasard","Souvent","Oui, avec une procédure"]],
 ["Existe-t-il une charte d’usage de l’IA ?",["Non","En projet","Un document non diffusé","Une charte diffusée et connue"]],
-["Les bonnes pratiques sont-elles partagées entre équipes ?",["Chacun garde les siennes","Des échanges informels","Quelques partages","Une base commune tenue à jour"]],
 ["Vos équipes sont-elles formées à l’IA ?",["Non","Quelques autodidactes","Une formation ponctuelle","Formation et mises à jour régulières"]],
 ["Mesurez-vous le temps ou l’argent gagné grâce à l’IA ?",["Non","Une impression générale","Des estimations ponctuelles","Des indicateurs suivis"]],
 ["Connaissez-vous le coût de vos outils IA ?",["Non","En gros","Par outil","Un suivi mensuel"]],
-["Pourriez-vous justifier le retour sur investissement devant un associé ?",["Non","Difficilement","Avec des estimations","Avec des chiffres"]],
-["Vos règles et usages de l’IA sont-ils revus ?",["Jamais","Quand un problème survient","Une fois par an","Une revue planifiée"]],
 ["Avez-vous un plan IA pour les 12 prochains mois ?",["Non","Des idées","Des priorités définies","Une feuille de route budgétée"]],
 ["Comment vos équipes réagissent-elles à l’IA ?",["Résistance forte","Méfiance, usage discret","Curiosité inégale","Adhésion, usage encouragé"]]];
+// Questions qualitatives : elles ne comptent pas dans la note
+const US=[
+["Rédaction et communication","Rédaction : faites relire tout texte publié ou envoyé. L’IA peut inventer un fait ou une source."],
+["Réponses aux clients","Réponses aux clients : gardez une validation humaine dès qu’il est question de prix, de délai ou de réclamation."],
+["Analyse de données ou de documents","Analyse : vérifiez les chiffres sur un échantillon avant de décider, et retirez les données personnelles inutiles."],
+["Devis et propositions commerciales","Devis : contrôlez les prix, les quantités et les conditions avant l’envoi. Ce document vous engage."],
+["Recrutement et ressources humaines","Recrutement : la décision doit rester humaine, et les candidats doivent savoir que l’IA est utilisée."],
+["Code et outils internes","Code : faites relire et tester avant toute mise en service, et ne collez jamais de mot de passe ou de clé d’accès."],
+["Autre usage",""]];
+// Préoccupation, puis questions liées, de la plus directe à la moins directe
+const SO=[
+["Une fuite de données",[3,0]],
+["Des erreurs dans ce que l’IA produit",[2]],
+["Des coûts mal maîtrisés",[7,6]],
+["Prendre du retard sur les concurrents",[8,6]],
+["Des équipes qui ne suivent pas",[9,5]]];
 const STEPS=[
 {q:"Quelle est la taille de votre entreprise ?",o:["Moins de 20 salariés","De 20 à 250 salariés","Plus de 250 salariés"]},
 {q:"Utilisez-vous des agents ou des automatisations IA qui agissent seuls ?",o:["Oui","Non","Je ne sais pas"]},
-...Q.map(([q,o],i)=>({q,o,p:Math.floor(i/3)}))];
+{q:"À quoi vos équipes utilisent-elles surtout l’IA ?",o:US.map(u=>u[0]),multi:true},
+...Q.map(([q,o],i)=>({q,o,p:Math.floor(i/2)})),
+{q:"Qu’est-ce qui vous préoccupe le plus avec l’IA ?",o:SO.map(x=>x[0])},
+{q:"Décrivez une situation récente où l’IA vous a posé problème ou fait hésiter.",libre:true}];
+const D=3,SOUCI=D+Q.length,LIBRE=SOUCI+1; // D : position de la première question notée
+// Seul le vrai site enregistre. Ailleurs, la page est une version de test.
+const TEST=location.hostname!=="diagnostic.blackbygreen.fr";
 const LV=[
 [29,"usage dispersé","Votre IA avance sans cadre. Vos équipes l’utilisent, mais personne ne la supervise vraiment. Les outils, les données et les résultats ne sont ni inventoriés ni contrôlés. Le risque n’est pas l’IA. C’est de ne pas savoir ce qu’elle fait."],
 [54,"structuration partielle","Vous avez posé des bases, mais elles ne tiennent pas encore. Quelques règles existent, appliquées de façon inégale."],
@@ -87,45 +105,49 @@ const AG=["Vous utilisez des agents ou des automatisations qui agissent seuls. P
 const ACT=[
 "Faites la liste des outils IA utilisés, équipe par équipe, y compris les comptes personnels. Notez pour chacun l’usage et le type de données.",
 "Nommez un responsable de l’IA. Écrivez en une page ce qu’il décide, ce qu’il contrôle et à qui il rend compte.",
-"Fixez une règle unique pour tout nouvel outil : qui demande, qui valide, sur quels critères.",
 "Listez les contenus qui ne sortent jamais sans relecture humaine : devis, contrats, réponses aux clients, chiffres. Désignez qui relit.",
 "Écrivez une règle courte sur les données interdites dans l’IA : données personnelles, contrats, informations des clients. Diffusez-la à toute l’équipe.",
-"Créez un point unique pour signaler une erreur de l’IA, avec une personne chargée de corriger et de prévenir le client.",
 "Rédigez une charte d’usage de deux pages maximum, présentez-la en réunion et faites-la valider par chaque équipe.",
-"Ouvrez un espace commun où chaque équipe dépose ses usages qui marchent, avec un exemple réutilisable.",
 "Formez d’abord les équipes qui utilisent déjà l’IA, sur leurs propres tâches. Prévoyez une mise à jour régulière.",
 "Choisissez deux tâches, mesurez le temps passé avec et sans IA, puis suivez ces deux chiffres chaque mois.",
 "Regroupez tous les abonnements IA dans un seul tableau, avec le coût mensuel, l’équipe et le nombre d’utilisateurs réels.",
-"Prenez votre usage IA le plus important et chiffrez-le : coût complet d’un côté, temps ou argent gagné de l’autre.",
-"Planifiez une revue trimestrielle d’une heure : outils, incidents, règles à modifier, usages à arrêter.",
 "Choisissez trois priorités IA pour les 12 prochains mois, avec un responsable, un budget et une date pour chacune.",
 "Demandez à chaque équipe ce qui la freine et ce qui lui fait gagner du temps. Traitez un frein concret avant d’ajouter un outil."];
-// À réponse égale, ordre de traitement : données, inventaire, responsable, relecture, erreurs, puis le reste
-const ORD=[4,0,1,3,5,2,6,8,14,7,9,10,11,12,13];
+// Questions dans l’ordre : 0 inventaire, 1 responsable, 2 relecture, 3 données, 4 charte, 5 formation, 6 gains, 7 coûts, 8 plan, 9 équipes
+// À réponse égale, ordre de traitement
+const ORD=[3,0,1,2,4,9,5,6,7,8];
 
 const m=document.getElementById("m"),st={i:0,a:[]};
-const lvl=s=>s<=2?"fragile":s<=5?"à structurer":s<=7?"maîtrisé":"solide";
+const lvl=s=>s<=1?"fragile":s<=3?"à structurer":s<=4?"maîtrisé":"solide";
 const level=n=>LV.find(x=>n<=x[0]);
-function calc(){const sc=[0,0,0,0,0];for(let i=0;i<15;i++)sc[Math.floor(i/3)]+=st.a[i+2];const tot=sc.reduce((a,b)=>a+b,0);return{sc,tot,note:Math.round(tot*100/45)}}
+function calc(){const sc=[0,0,0,0,0];Q.forEach((_,i)=>sc[Math.floor(i/2)]+=st.a[D+i]);const tot=sc.reduce((a,b)=>a+b,0);return{sc,tot,note:Math.round(tot*100/(Q.length*3))}}
 function reco(note,taille,ag){if(taille===0)return"petit";if(note>=80)return"suivi";return note<30||ag===2?"cadre":"sprint"}
-function actions(){return ORD.filter(i=>st.a[i+2]<3).sort((x,y)=>st.a[x+2]-st.a[y+2]).slice(0,3)}
+// L’action liée à la préoccupation passe en premier, puis les réponses les plus faibles
+function actions(){const v=i=>st.a[D+i],l=SO[st.a[SOUCI]][1].find(i=>v(i)<3),x=ORD.filter(i=>v(i)<3&&i!==l).sort((a,b)=>v(a)-v(b));return{l,ac:(l===undefined?x:[l,...x]).slice(0,3)}}
 
 function home(){
 m.innerHTML=`<h1>Vous utilisez déjà l’IA. Mais qui la supervise ?</h1>
 <p class="lead">Faites le diagnostic gratuit de votre environnement IA. Obtenez une note sur 100 et vos 3 premières actions, selon la méthode SCOPE.</p>
-<ul class="p"><li>17 questions à choix : 2 sur votre entreprise, 15 sur 5 piliers : Supervision, Contrôle, Organisation, Performance, Évolution.</li><li>Une note globale, un niveau par pilier et 3 actions tirées de vos réponses.</li><li>Un appel de 20 minutes pour en parler, si vous le souhaitez.</li></ul>
+<ul class="p"><li>15 questions : vos usages, vos préoccupations et 5 piliers, Supervision, Contrôle, Organisation, Performance, Évolution.</li><li>Une note globale, un niveau par pilier et 3 actions tirées de vos réponses.</li><li>Un appel de 20 minutes pour en parler, si vous le souhaitez.</li></ul>
 <button class="cta" id="go">Lancez votre diagnostic gratuit</button>
 <p class="small" style="margin-top:24px">Sébastien CHAMI, consultant et formateur en transition digitale depuis 2011. Plus de 20 missions IA, 100 formations animées, 500 personnes accompagnées.</p>`;
 document.getElementById("go").onclick=()=>{st.i=0;ask()};window.scrollTo(0,0)}
 
 function ask(){
-const s=STEPS[st.i],n=STEPS.length;
+const s=STEPS[st.i],n=STEPS.length,v=st.a[st.i];
 m.innerHTML=`<div class="bar"><i style="width:${st.i/n*100}%"></i></div>
-<p class="meta">${s.p===undefined?"Votre entreprise":PIL[s.p]+" · Question "+(st.i-1)+" sur 15"}</p>
-${st.i===0?'<p class="small">D’abord 2 questions sur votre entreprise, puis 15 questions sur 5 piliers. Répondez selon la réalité d’aujourd’hui, pas selon vos intentions. Il n’y a pas de mauvaise réponse.</p>':""}
-<h2>${s.q}</h2>${s.o.map((t,j)=>`<button class="opt" data-j="${j}">${t}</button>`).join("")}
+<p class="meta">${s.p===undefined?(st.i<D?"Votre contexte":"Votre point de vue"):PIL[s.p]} · Question ${st.i+1} sur ${n}</p>
+${st.i===0?'<p class="small">Répondez selon la réalité d’aujourd’hui, pas selon vos intentions. Il n’y a pas de mauvaise réponse.</p>':""}
+<h2 id="qt">${s.q}</h2>${s.multi?'<p class="small">Plusieurs réponses possibles.</p>':""}
+${s.libre?`<p class="small">Facultatif. Deux ou trois phrases suffisent. Ne citez ni nom, ni information confidentielle. Seul Sébastien CHAMI lira ce texte, pour préparer votre échange.</p><textarea id="tx" rows="5" maxlength="800" aria-labelledby="qt"></textarea>`:s.o.map((t,j)=>`<button class="opt" data-j="${j}"${s.multi?` aria-pressed="${!!v&&v.includes(j)}"`:""}>${t}</button>`).join("")}
+${s.multi||s.libre?'<p class="err" id="er" role="alert"></p><button class="cta" id="nx">Continuer</button><br>':""}
 ${st.i?'<button class="back" id="bk">← Question précédente</button>':""}`;
-m.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{st.a[st.i]=+b.dataset.j;st.i++;st.i<n?ask():capture()});
+const next=()=>{st.i++;st.i<n?ask():capture()},nx=document.getElementById("nx"),tx=document.getElementById("tx");
+if(tx){tx.value=v||"";tx.oninput=()=>{st.a[st.i]=tx.value.trim()};nx.onclick=next}
+else if(s.multi){const c=new Set(v||[]);
+m.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const j=+b.dataset.j;c.has(j)?c.delete(j):c.add(j);b.setAttribute("aria-pressed",c.has(j));st.a[st.i]=[...c].sort((a,b)=>a-b);document.getElementById("er").textContent=""});
+nx.onclick=()=>c.size?next():document.getElementById("er").textContent="Choisissez au moins une réponse."}
+else m.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{st.a[st.i]=+b.dataset.j;next()});
 const bk=document.getElementById("bk");if(bk)bk.onclick=()=>{st.i--;ask()};
 window.scrollTo(0,0)}
 
@@ -154,35 +176,38 @@ if(CFG.REQUIRE_PHONE&&!tl)return er.textContent="Indiquez votre téléphone.";
 if(!document.getElementById("cs").checked)return er.textContent="Cochez la case de consentement pour voir votre note.";
 const r=calc();
 busy=true;sb.disabled=true;sb.textContent="Un instant…";er.textContent="";sk.hidden=true;
-const ok=await save({id,prenom:pn,email:em,telephone:tl||null,entreprise:en,fonction:fo||null,taille:STEPS[0].o[st.a[0]],agents:STEPS[1].o[st.a[1]],reponses:st.a.slice(2),scores:r.sc,note:r.note,niveau:level(r.note)[1],consentement:true});
-if(ok)return result(pn,em,r);
-busy=false;sb.disabled=false;sb.textContent="Réessayer";sk.hidden=false;sk.onclick=()=>result(pn,em,r);
+const ok=await save({id,prenom:pn,email:em,telephone:tl||null,entreprise:en,fonction:fo||null,taille:STEPS[0].o[st.a[0]],agents:STEPS[1].o[st.a[1]],usages:st.a[2].map(i=>US[i][0]),preoccupation:SO[st.a[SOUCI]][0],situation:st.a[LIBRE]||null,reponses:st.a.slice(D,SOUCI),scores:r.sc,note:r.note,niveau:level(r.note)[1],consentement:true});
+if(ok)return result(pn,em,r,true);
+busy=false;sb.disabled=false;sb.textContent="Réessayer";sk.hidden=false;sk.onclick=()=>result(pn,em,r,false);
 er.textContent="L’enregistrement a échoué. Réessayez, ou affichez votre note sans enregistrer vos coordonnées."};
 window.scrollTo(0,0)}
 
 async function save(d){
+if(TEST){console.info("Version de test : rien n’est enregistré",d);return true}
 if(!CFG.SUPABASE_URL||!CFG.SUPABASE_ANON_KEY){console.warn("Supabase non configuré : réponse non enregistrée");return false}
 try{const x=await fetch(CFG.SUPABASE_URL+"/rest/v1/diagnostics",{method:"POST",signal:AbortSignal.timeout(10000),headers:{apikey:CFG.SUPABASE_ANON_KEY,Authorization:"Bearer "+CFG.SUPABASE_ANON_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(d)});if(x.ok||x.status===409)return true;console.warn("Enregistrement refusé",x.status)}catch(e){console.warn(e)}return false}
 
-function result(pn,em,r){
-const L=level(r.note),ac=actions(),ag=AG[st.a[1]],[fo,tx]=RX[reco(r.note,st.a[0],st.a[1])];
+function result(pn,em,r,ok){
+const L=level(r.note),{l,ac}=actions(),us=st.a[2].map(i=>US[i][1]).filter(Boolean),ag=AG[st.a[1]],[fo,tx]=RX[reco(r.note,st.a[0],st.a[1])];
 const href=CFG.CALENDLY+"?name="+encodeURIComponent(pn)+"&email="+encodeURIComponent(em);
 m.innerHTML=`<p class="meta">Votre note</p><p class="note">${r.note}<span style="font-size:.4em">/100</span></p>
 <h2>Niveau : ${L[1]}</h2><p>${L[2]}</p>
 <h3 style="margin-top:32px">Vos 5 piliers</h3>
-${PIL.map((n,i)=>`<div class="pil"><span>${n}</span><span class="t"><i style="width:${r.sc[i]/9*100}%"></i></span><span class="small">${lvl(r.sc[i])}</span></div>`).join("")}
+${PIL.map((n,i)=>`<div class="pil"><span>${n}</span><span class="t"><i style="width:${r.sc[i]/6*100}%"></i></span><span class="small">${lvl(r.sc[i])}</span></div>`).join("")}
 <h3 style="margin-top:32px">${ac.length>1?`Vos ${ac.length} premières actions`:ac.length?"Votre première action":"Vos prochaines actions"}</h3>
-${ac.length?`<ol class="act">${ac.map(i=>`<li><p class="small">${PIL[Math.floor(i/3)]} · ${Q[i][0]}<br>Votre réponse : ${Q[i][1][st.a[i+2]]}</p><p>${ACT[i]}</p></li>`).join("")}</ol>`:"<p>Vos 15 réponses sont au niveau le plus élevé. Faites vérifier ces réponses par vos équipes : un dirigeant voit rarement tous les usages.</p>"}
+${ac.length?`<ol class="act">${ac.map(i=>`<li><p class="small">${PIL[Math.floor(i/2)]}${i===l?" · liée à votre préoccupation : "+SO[st.a[SOUCI]][0].replace(/^./,c=>c.toLowerCase()):""}<br>${Q[i][0]}<br>Votre réponse : ${Q[i][1][st.a[D+i]]}</p><p>${ACT[i]}</p></li>`).join("")}</ol>`:"<p>Vos 10 réponses notées sont au niveau le plus élevé. Faites vérifier ces réponses par vos équipes : un dirigeant voit rarement tous les usages.</p>"}
+${us.length?`<h3>Points de vigilance sur vos usages</h3><ul class="p">${us.map(u=>`<li>${u}</li>`).join("")}</ul>`:""}
 ${ag?`<h3>Vos agents IA</h3><p>${ag}</p>`:""}
 <h3 style="margin-top:32px">${fo?"La formule adaptée à votre résultat":"Et ensuite"}</h3>
 <p>${fo?`<b>${fo}.</b> `:""}${tx}${fo?` <a href="${OFFRE_URL}" target="_blank" rel="noopener" style="color:var(--cy)">Voir le détail et les prix</a>`:""}</p>
-<h3>Débriefez votre résultat</h3><p>Réservez un appel de 20 minutes pour débriefer votre résultat.</p>
+<h3>Débriefez votre résultat</h3><p>Réservez un appel de 20 minutes pour débriefer votre résultat.${st.a[LIBRE]&&ok?" Nous partirons de la situation que vous avez décrite.":""}</p>
 <a class="cta" target="_blank" rel="noopener" href="${href}">Réserver mon appel de débrief</a>
 <p class="np"><button class="back" type="button" id="pr">Imprimer ou enregistrer mon résultat en PDF</button></p>
 <p class="small" style="margin-top:16px">Cette note est un score d’autoévaluation fondé sur vos réponses. Ce n’est pas un audit.</p>`;
 document.getElementById("pr").onclick=()=>window.print();
 window.scrollTo(0,0)}
 
+if(TEST)document.querySelector("header").insertAdjacentHTML("beforeend",'<p class="small np">Version de test : vos réponses ne sont pas enregistrées.</p>');
 home();
 </script>
 </body>

@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
   if (!d) return rep(200, "rien à envoyer");
 
   const sc = Array.isArray(d.scores) ? d.scores.map(Number) : [];
-  const piliers = PIL.map((n, i) => `- ${n} : ${Number.isFinite(sc[i]) ? sc[i] : "?"}/9`).join("\n");
+  const piliers = PIL.map((n, i) => `- ${n} : ${Number.isFinite(sc[i]) ? sc[i] : "?"}/6`).join("\n");
   const text = `Nouveau diagnostic IA
 
 Prénom : ${net(d.prenom)}
@@ -35,6 +35,11 @@ Téléphone : ${net(d.telephone)}
 
 Note : ${d.note}/100 (${net(d.niveau)})
 Agents IA autonomes : ${net(d.agents)}
+Usages : ${net(Array.isArray(d.usages) ? d.usages.join(", ") : "", 400)}
+Préoccupation : ${net(d.preoccupation)}
+
+Situation décrite
+${net(d.situation, 800)}
 
 Piliers
 ${piliers}
