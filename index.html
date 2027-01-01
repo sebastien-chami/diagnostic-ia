@@ -11,7 +11,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.6 Inter,system-ui,sans-serif;min-height:100vh}
 header{padding:20px clamp(20px,5vw,48px)}
-header img{height:56px;width:auto;display:block}
+header img{height:76px;width:auto;display:block;margin:0 auto}header{text-align:center}header.gd img{height:128px}@media(max-width:520px){header.gd img{height:108px}}
 main{max-width:720px;margin:0 auto;padding:16px clamp(20px,5vw,32px) 80px}
 h1,h2,h3{font-family:var(--h);font-weight:800;line-height:1.15;color:var(--cy);margin:0 0 16px}
 h1{font-size:clamp(32px,6vw,52px)}h2{font-size:clamp(26px,4.5vw,36px)}h3{font-size:20px}
@@ -153,7 +153,8 @@ function reco(note,taille,ag){if(taille===0)return"petit";if(note>=80)return"sui
 function actions(){const v=i=>st.a[D+i],l=SO[st.a[SOUCI]][1].find(i=>v(i)<3),x=ORD.filter(i=>v(i)<3&&i!==l).sort((a,b)=>v(a)-v(b));return{l,ac:(l===undefined?x:[l,...x]).slice(0,3)}}
 
 function home(){
-m.innerHTML=`<h1>Vous utilisez déjà l’IA. Mais qui la supervise ?</h1>
+document.querySelector("header").classList.toggle("gd",true);
+m.innerHTML=`<h1>Vous utilisez déjà l’IA. Mais qui la supervise&nbsp;?</h1>
 <p class="lead">Faites le diagnostic gratuit de votre environnement IA. Obtenez une note sur 100 et vos 3 premières actions, selon la méthode SCOPE.</p>
 <button class="cta" id="go">Lancez votre diagnostic gratuit</button>
 ${vis("accueil",738)}
@@ -162,6 +163,7 @@ ${vis("accueil",738)}
 document.getElementById("go").onclick=()=>{["contexte",...IMG].forEach(n=>{new Image().src=`images/${n}.webp`});st.i=0;ask()};window.scrollTo(0,0)}
 
 function ask(){
+document.querySelector("header").classList.toggle("gd",false);
 const s=STEPS[st.i],n=STEPS.length,v=st.a[st.i];
 m.innerHTML=`<div class="bar"><i style="width:${st.i/n*100}%"></i></div>
 <p class="meta">${s.p===undefined?(st.i<D?"Votre contexte":"Votre point de vue"):PIL[s.p]} · Question ${st.i+1} sur ${n}</p>
